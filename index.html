@@ -247,16 +247,27 @@
 
       var openBtn = document.getElementById("open-app-btn");
       var storeBtn = document.getElementById("play-store-btn");
-      var isAndroid = /Android/i.test(navigator.userAgent);
+      var ua = navigator.userAgent || "";
+      var isAndroid = /Android/i.test(ua);
+      var isInAppWebView = /; wv\)|FBAN|FBAV|Instagram|WhatsApp|Telegram/i.test(ua);
 
-      openBtn.href = isAndroid ? intentUri : customUri;
+      openBtn.href = (isAndroid && !isInAppWebView) ? intentUri : customUri;
       storeBtn.href = playStoreUrl;
 
       if (isAndroid) {
-        // Trigger Chrome Intent URI immediately; if app is absent, Chrome redirects to Play Store
-        window.location.replace(intentUri);
+        if (isInAppWebView) {
+          // In-app WebViews handle custom schemes directly; avoid forcing intent:// ERR_UNKNOWN_URL_SCHEME
+          window.location.href = customUri;
+          setTimeout(function () {
+            if (!document.hidden) {
+              window.location.href = playStoreUrl;
+            }
+          }, 2200);
+        } else {
+          // Chrome Android native Intent URI: opens app directly if installed, else goes to Play Store
+          window.location.replace(intentUri);
+        }
       } else {
-        // Non-Android / desktop fallback
         setTimeout(function () {
           window.location.href = playStoreUrl;
         }, 1200);
